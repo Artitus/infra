@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/user"
 	"path/filepath"
@@ -23,24 +24,29 @@ func TestGetFilesContentDisposition(t *testing.T) {
 	require.NoError(t, err)
 
 	tests := []struct {
-		name             string
-		filename         string
-		expectedFilename string
+		name           string
+		filename       string
+		expectedHeader string
 	}{
 		{
-			name:             "simple filename",
-			filename:         "test.txt",
-			expectedFilename: "test.txt",
+			name:           "simple filename",
+			filename:       "test.txt",
+			expectedHeader: "attachment; filename=test.txt",
 		},
 		{
-			name:             "filename with extension",
-			filename:         "presentation.pptx",
-			expectedFilename: "presentation.pptx",
+			name:           "filename with extension",
+			filename:       "presentation.pptx",
+			expectedHeader: "attachment; filename=presentation.pptx",
 		},
 		{
-			name:             "filename with multiple dots",
-			filename:         "archive.tar.gz",
-			expectedFilename: "archive.tar.gz",
+			name:           "filename with multiple dots",
+			filename:       "archive.tar.gz",
+			expectedHeader: "attachment; filename=archive.tar.gz",
+		},
+		{
+			name:           "filename with spaces",
+			filename:       "my document.pdf",
+			expectedHeader: `attachment; filename="my document.pdf"`,
 		},
 	}
 
@@ -63,7 +69,7 @@ func TestGetFilesContentDisposition(t *testing.T) {
 			api := New(&logger, defaults, nil, false)
 
 			// Create request and response recorder
-			req := httptest.NewRequest(http.MethodGet, "/files?path="+tempFile, nil)
+			req := httptest.NewRequest(http.MethodGet, "/files?path="+url.QueryEscape(tempFile), nil)
 			w := httptest.NewRecorder()
 
 			// Call the handler
@@ -81,8 +87,7 @@ func TestGetFilesContentDisposition(t *testing.T) {
 
 			// Verify Content-Disposition header
 			contentDisposition := resp.Header.Get("Content-Disposition")
-			expectedHeader := `attachment; filename="` + tt.expectedFilename + `"`
-			assert.Equal(t, expectedHeader, contentDisposition, "Content-Disposition header should be set with correct filename")
+			assert.Equal(t, tt.expectedHeader, contentDisposition, "Content-Disposition header should be set with correct filename")
 		})
 	}
 }
@@ -113,7 +118,7 @@ func TestGetFilesContentDispositionWithNestedPath(t *testing.T) {
 	api := New(&logger, defaults, nil, false)
 
 	// Create request and response recorder
-	req := httptest.NewRequest(http.MethodGet, "/files?path="+tempFile, nil)
+	req := httptest.NewRequest(http.MethodGet, "/files?path="+url.QueryEscape(tempFile), nil)
 	w := httptest.NewRecorder()
 
 	// Call the handler
@@ -131,6 +136,5 @@ func TestGetFilesContentDispositionWithNestedPath(t *testing.T) {
 
 	// Verify Content-Disposition header uses only the base filename, not the full path
 	contentDisposition := resp.Header.Get("Content-Disposition")
-	expectedHeader := `attachment; filename="document.pdf"`
-	assert.Equal(t, expectedHeader, contentDisposition, "Content-Disposition should contain only the filename, not the path")
+	assert.Equal(t, "attachment; filename=document.pdf", contentDisposition, "Content-Disposition should contain only the filename, not the path")
 }
