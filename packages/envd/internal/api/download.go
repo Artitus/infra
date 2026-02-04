@@ -3,17 +3,33 @@ package api
 import (
 	"errors"
 	"fmt"
-	"mime"
 	"net/http"
+	"net/url"
 	"os"
 	"os/user"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/e2b-dev/infra/packages/envd/internal/execcontext"
 	"github.com/e2b-dev/infra/packages/envd/internal/logs"
 	"github.com/e2b-dev/infra/packages/envd/internal/permissions"
 )
+
+// formatContentDisposition builds a Content-Disposition header value per RFC 6266.
+// It includes both filename (ASCII fallback) and filename* (UTF-8 encoded) parameters
+// for maximum browser compatibility.
+func formatContentDisposition(filename string) string {
+	// For filename parameter: escape quotes and backslashes, wrap in quotes
+	escapedFilename := strings.ReplaceAll(filename, `\`, `\\`)
+	escapedFilename = strings.ReplaceAll(escapedFilename, `"`, `\"`)
+
+	// For filename* parameter: RFC 5987 encoding (UTF-8 percent-encoded)
+	// Format: utf-8''<percent-encoded-value>
+	encodedFilename := url.PathEscape(filename)
+
+	return fmt.Sprintf(`attachment; filename="%s"; filename*=utf-8''%s`, escapedFilename, encodedFilename)
+}
 
 func (a *API) GetFiles(w http.ResponseWriter, r *http.Request, params GetFilesParams) {
 	defer r.Body.Close()
@@ -113,6 +129,6 @@ func (a *API) GetFiles(w http.ResponseWriter, r *http.Request, params GetFilesPa
 	}
 	defer file.Close()
 
-	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": filepath.Base(resolvedPath)}))
+	w.Header().Set("Content-Disposition", formatContentDisposition(filepath.Base(resolvedPath)))
 	http.ServeContent(w, r, path, time.Now(), file)
 }

@@ -31,22 +31,27 @@ func TestGetFilesContentDisposition(t *testing.T) {
 		{
 			name:           "simple filename",
 			filename:       "test.txt",
-			expectedHeader: "attachment; filename=test.txt",
+			expectedHeader: `attachment; filename="test.txt"; filename*=utf-8''test.txt`,
 		},
 		{
 			name:           "filename with extension",
 			filename:       "presentation.pptx",
-			expectedHeader: "attachment; filename=presentation.pptx",
+			expectedHeader: `attachment; filename="presentation.pptx"; filename*=utf-8''presentation.pptx`,
 		},
 		{
 			name:           "filename with multiple dots",
 			filename:       "archive.tar.gz",
-			expectedHeader: "attachment; filename=archive.tar.gz",
+			expectedHeader: `attachment; filename="archive.tar.gz"; filename*=utf-8''archive.tar.gz`,
 		},
 		{
 			name:           "filename with spaces",
 			filename:       "my document.pdf",
-			expectedHeader: `attachment; filename="my document.pdf"`,
+			expectedHeader: `attachment; filename="my document.pdf"; filename*=utf-8''my%20document.pdf`,
+		},
+		{
+			name:           "filename with quotes",
+			filename:       `file"name.txt`,
+			expectedHeader: `attachment; filename="file\"name.txt"; filename*=utf-8''file%22name.txt`,
 		},
 	}
 
@@ -136,5 +141,5 @@ func TestGetFilesContentDispositionWithNestedPath(t *testing.T) {
 
 	// Verify Content-Disposition header uses only the base filename, not the full path
 	contentDisposition := resp.Header.Get("Content-Disposition")
-	assert.Equal(t, "attachment; filename=document.pdf", contentDisposition, "Content-Disposition should contain only the filename, not the path")
+	assert.Equal(t, `attachment; filename="document.pdf"; filename*=utf-8''document.pdf`, contentDisposition, "Content-Disposition should contain only the filename, not the path")
 }
