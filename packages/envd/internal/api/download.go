@@ -28,7 +28,7 @@ func formatContentDisposition(filename string) string {
 	// Format: utf-8''<percent-encoded-value>
 	encodedFilename := url.PathEscape(filename)
 
-	return fmt.Sprintf(`attachment; filename="%s"; filename*=utf-8''%s`, escapedFilename, encodedFilename)
+	return fmt.Sprintf(`inline; filename="%s"; filename*=utf-8''%s`, escapedFilename, encodedFilename)
 }
 
 func (a *API) GetFiles(w http.ResponseWriter, r *http.Request, params GetFilesParams) {
